@@ -63,7 +63,7 @@ pip install discord.py python-dotenv langchain langchain-google-genai google-gen
 
 REM Clone the project repository
 echo Downloading project files...
-powershell -Command "git clone https://github.com/isaiah76/Discord-Self-AI-Chatbot.git ."
+powershell -Command "git clone https://github.com/iceyio/Discord-Self-AI-Chatbot.git ."
 
 REM Create .env file template
 echo Creating .env file template...

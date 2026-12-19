@@ -61,7 +61,7 @@ pip install discord.py python-dotenv langchain langchain-google-genai google-gen
 
 # Clone the project repository
 echo -e "${GREEN}Downloading project files...${NC}"
-git clone https://github.com/isaiah76/Discord-Self-AI-Chatbot.git .
+git clone https://github.com/iceyio/Discord-Self-AI-Chatbot.git .
 
 # Create .env file template
 echo -e "${GREEN}Creating .env file template...${NC}"

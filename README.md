@@ -99,7 +99,7 @@ Here are some images showcasing the functionalities of the bot:
 
 1. Clone this repository to your local machine:
    ```bash
-   git clone https://github.com/isaiah76/Discord-Self-AI-Chatbot.git
+   git clone https://github.com/iceyio/Discord-Self-AI-Chatbot.git
    cd Discord-Self-AI-Chatbot
    ```
 

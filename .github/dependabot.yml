@@ -6,7 +6,7 @@ updates:
       interval: "daily"  
     open-pull-requests-limit: 5 
     assignees:
-      - isaiah76
+      - iceyio
     labels:
       - "dependencies"
     groups:
