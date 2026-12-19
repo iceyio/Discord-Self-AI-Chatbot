@@ -6,6 +6,7 @@ from unittest import mock
 
 import anthropic
 import httpx
+import httpx2
 import openai
 
 from app.checks import check_settings
@@ -46,6 +47,20 @@ class CheckSettingsTest(unittest.TestCase):
             result = check_settings(settings(provider="anthropic", model="claude-sonnet-5-5"))
         self.assertEqual(result.errors["api_key"],
                          "Could not reach Anthropic Claude. Check your internet connection.")
+
+    def test_offline_gemini(self):
+        with mock.patch("google.genai.Client") as client:
+            client.return_value.models.list.side_effect = httpx2.ConnectError("no network")
+            result = check_settings(settings())
+        self.assertEqual(result.errors["api_key"],
+                         "Could not reach Google Gemini. Check your internet connection.")
+
+    def test_owner_id_must_be_numeric(self):
+        with mock.patch("google.genai.Client") as client:
+            client.return_value.models.list.return_value = models("models/gemini-helium")
+            result = check_settings(settings(owner_id="ann#1234"))
+        self.assertEqual(result.errors["owner_id"],
+                         "This must be the number Discord copies with Copy User ID, not your username.")
 
     def test_unknown_model_warns_only(self):
         with mock.patch("google.genai.Client") as client:

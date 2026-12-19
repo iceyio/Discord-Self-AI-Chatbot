@@ -5,6 +5,7 @@ Must not import tkinter: servers often do not have it.
 import asyncio
 import logging
 import sys
+from pathlib import Path
 
 import discord
 
@@ -23,11 +24,15 @@ async def run_bot(settings):
 
 def run_headless(path=None):
     """Run until Ctrl+C. Returns the process exit code."""
-    path = path or settings_path()
+    path = Path(path or settings_path())
     logging.basicConfig(level=logging.WARNING, format="%(message)s", stream=sys.stderr)
     logging.getLogger("bot").setLevel(logging.INFO)
 
     settings = load_settings(path)
+    if settings is None and path.exists():
+        print(f"Your settings file at {path} could not be read. Fill in the window on a computer with a screen, "
+              f"press Start, then copy the new settings.json to this path.")
+        return 1
     if settings is None:
         print(f"No settings found at {path}. Open the app on a computer with a screen, fill in the window "
               f"and press Start, then copy settings.json to this path.")
@@ -49,4 +54,7 @@ def run_headless(path=None):
         return 1
     except KeyboardInterrupt:
         print("Stopped.")
+    except Exception as e:  # one plain line, never a traceback
+        print(f"The bot stopped: {type(e).__name__}: {e}")
+        return 1
     return 0

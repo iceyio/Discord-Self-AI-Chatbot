@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 import anthropic
 import httpx
+import httpx2
 import openai
 from google import genai
 from google.genai import errors as genai_errors
@@ -51,7 +52,8 @@ def check_api_key(settings, result):
     label = PROVIDERS[settings.provider]
     try:
         model_ids = list_model_ids(settings.provider, settings.api_key)
-    except (openai.APIConnectionError, anthropic.APIConnectionError, httpx.HTTPError, OSError):
+    # google-genai uses httpx2, OpenAI and Anthropic wrap httpx; all mean the provider is unreachable
+    except (openai.APIConnectionError, anthropic.APIConnectionError, httpx.HTTPError, httpx2.HTTPError, OSError):
         result.errors["api_key"] = f"Could not reach {label}. Check your internet connection."
         return
     except Exception as e:
@@ -90,6 +92,8 @@ def check_settings(settings):
         result.errors["provider"] = "Please pick a provider from the list."
     if "api_key" not in result.errors and "provider" not in result.errors:
         check_api_key(settings, result)
+    if settings.owner_id and not settings.owner_id.isdigit():
+        result.errors["owner_id"] = "This must be the number Discord copies with Copy User ID, not your username."
     if settings.hf_token:
         check_hf_token(settings.hf_token, result)
     return result

@@ -55,7 +55,7 @@ Here are some images showcasing the functionalities of the bot:
    - **Linux:** `DiscordSelfAIChatbot-linux-x64`
 2. Open it:
    - **Windows:** double-click it. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
-   - **Mac:** right-click the app and choose **Open**, then **Open** again. If macOS still blocks it, go to **System Settings**, **Privacy & Security**, and click **Open Anyway**.
+   - **Mac:** double-click the app. macOS will say it cannot check it for malware: click **Done**, then go to **System Settings**, **Privacy & Security**, scroll down and click **Open Anyway** next to the app's name, then **Open Anyway** again. You only do this once.
    - **Linux:** right-click the file, open **Properties**, allow it to run as a program, then double-click it. Or in a terminal: `chmod +x DiscordSelfAIChatbot-linux-x64 && ./DiscordSelfAIChatbot-linux-x64`
 3. Fill in the window (see [The setup window](#the-setup-window)) and press **Start**.
 
