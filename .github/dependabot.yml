@@ -12,10 +12,4 @@ updates:
     groups:
       python-dependencies:
         patterns:
-          - "discord.py"
-          - "python-dotenv"
-          - "langchain"
-          - "langchain-google-genai"
-          - "google-generativeai"
-          - "Pillow"
-          - "aiohttp"
+          - "*"

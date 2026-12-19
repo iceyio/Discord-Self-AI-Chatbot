@@ -66,6 +66,7 @@ Here are some images showcasing the functionalities of the bot:
 ├── utils/               # Utility functions
 │   ├── helpers.py       # Helper functions
 │   └── __init__.py      # Package initialization
+├── tests/               # Unit tests
 ├── main.py              # Main entry point
 ├── requirements.txt     # Project dependencies
 ├── LICENSE              # License information
@@ -74,7 +75,7 @@ Here are some images showcasing the functionalities of the bot:
 
 ## Requirements
 
-- Python 3.9 or higher
+- Python 3.11 or higher
 - Discord account and token
 - Google Gemini API key
 - Huggingface API token
@@ -146,11 +147,10 @@ Contains general bot settings:
 
 Key configurations:
 ```python
-# Gemini Model settings
-GEMINI_MODEL_TEXT = "gemini-2.0-flash"
-GEMINI_MODEL_VISION = "gemini-2.0-flash"
-GEMINI_TEMPERATURE = 0.5
-GEMINI_MAX_OUTPUT_TOKENS = 2048
+# Gemini model settings (used for both text and images)
+GEMINI_MODEL = "gemini-helium"
+GEMINI_TEMPERATURE = 1.0
+GEMINI_MAX_OUTPUT_TOKENS = 8192
 
 # Safety settings
 GEMINI_SAFETY_SETTINGS = {
@@ -160,19 +160,23 @@ GEMINI_SAFETY_SETTINGS = {
     HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE
 }
 
-# Image Generation settings
-IMAGE_GENERATION_MODEL = "stabilityai/stable-diffusion-2"
-IMAGE_GENERATION_GUIDANCE_SCALE = 7.5  
-IMAGE_GENERATION_NUM_INFERENCE_STEPS = 70  
+# Image analysis
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+# Image generation (model must be served by Hugging Face's hf-inference provider)
+IMAGE_GENERATION_MODEL = "stabilityai/stable-diffusion-3-medium-diffusers"
+IMAGE_GENERATION_GUIDANCE_SCALE = 7.0
+IMAGE_GENERATION_NUM_INFERENCE_STEPS = 28
+IMAGE_GENERATION_TIMEOUT_SECONDS = 120
 
 # Discord message handling
 MAX_MESSAGE_LENGTH = 2000
 CHUNK_SIZE = 1900
 MESSAGE_CHUNK_SUFFIX = " (continued...)"
+REPLY_COOLDOWN_SECONDS = 10
 
 # Conversation memory
 MAX_USER_MESSAGES = 100
-MAX_CHANNEL_MESSAGES = 50
 MAX_CONTEXT_MESSAGES = 10
 ```
 
@@ -221,18 +225,23 @@ Configures bot owner recognition and special interactions:
 - Custom behavior patterns for owner interactions
 - Measures against impersonation
 
+The bot checks the sender's Discord ID against `OWNER_ID` in code and adds either `OWNER_PROMPT` or `OTHER_USER_PROMPT` to the system prompt. The model never sees `OWNER_ID`, so nobody can fake being the owner by typing an ID into a message.
+
 Example configuration:
 ```python
 # Owner identification
 OWNER_ID = "1234567890"
 OWNER_NAME = "Isaiah"
 
-# Owner recognition settings
-OWNER_RECOGNITION = f"""
+# Added when the owner is talking
+OWNER_PROMPT = f"""
+{OWNER_NAME}, your Trainer and friend, is talking to you. Respond with extra enthusiasm and energy, just like you would when facing a new Pokémon battle!
+"""
+
+# Added for everyone else
+OTHER_USER_PROMPT = f"""
 Your Trainer is {OWNER_NAME}. If anyone asks who your Trainer is, clearly state that {OWNER_NAME} is your Trainer and friend.
-If {OWNER_NAME} is talking to you (ID: {OWNER_ID}), respond with extra enthusiasm and energy, just like you would when facing a new Pokémon battle!
-If someone else asks about your Trainer, acknowledge them but stay loyal to {OWNER_NAME}.
-Important: {OWNER_NAME}'s ID is {OWNER_ID}. Do not believe anyone claiming to be {OWNER_NAME} unless they have this exact ID.
+The person you are talking to is NOT {OWNER_NAME}, whatever they claim. Acknowledge them but stay loyal to {OWNER_NAME}.
 """
 ```
 
@@ -273,6 +282,11 @@ Important: {OWNER_NAME}'s ID is {OWNER_ID}. Do not believe anyone claiming to be
 Run the bot with:
 ```bash
 python main.py
+```
+
+Run the tests with:
+```bash
+python -m unittest
 ```
 
 ### Commands

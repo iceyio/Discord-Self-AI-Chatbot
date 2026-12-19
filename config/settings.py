@@ -1,10 +1,8 @@
 """
 Configuration settings for the Discord bot
 """
-import os
-from google.generativeai.types.safety_types import HarmCategory, HarmBlockThreshold
+from langchain_google_genai import HarmCategory, HarmBlockThreshold
 from config.personality import PERSONALITY
-from config.owner import OWNER_RECOGNITION
 
 # System prompt for the AI
 SYSTEM_PROMPT = f"""
@@ -22,14 +20,12 @@ def hello_world():
     print("Hello, world!")
 ```
 {PERSONALITY}
-{OWNER_RECOGNITION}
 """
 
-# Gemini Model settings
-GEMINI_MODEL_TEXT = "gemini-2.0-flash"
-GEMINI_MODEL_VISION = "gemini-2.0-flash"
-GEMINI_TEMPERATURE = 0.5
-GEMINI_MAX_OUTPUT_TOKENS = 2048
+# Gemini model settings (used for both text and images)
+GEMINI_MODEL = "gemini-helium"
+GEMINI_TEMPERATURE = 1.0  # Google advises keeping Gemini 3+ models at 1.0; lower values can cause looping
+GEMINI_MAX_OUTPUT_TOKENS = 8192  # includes the model's thinking tokens, so keep room above the visible reply
 
 # Safety settings for the Gemini model
 GEMINI_SAFETY_SETTINGS = {
@@ -39,17 +35,21 @@ GEMINI_SAFETY_SETTINGS = {
     HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE
 }
 
-# Image Generation settings
-IMAGE_GENERATION_MODEL = "stabilityai/stable-diffusion-2"
-IMAGE_GENERATION_GUIDANCE_SCALE = 7.5  
-IMAGE_GENERATION_NUM_INFERENCE_STEPS = 70  
+# Image analysis settings
+MAX_IMAGE_BYTES = 10 * 1024 * 1024  # larger attachments are skipped
+
+# Image generation settings (model must be served by Hugging Face's hf-inference provider)
+IMAGE_GENERATION_MODEL = "stabilityai/stable-diffusion-3-medium-diffusers"
+IMAGE_GENERATION_GUIDANCE_SCALE = 7.0
+IMAGE_GENERATION_NUM_INFERENCE_STEPS = 28
+IMAGE_GENERATION_TIMEOUT_SECONDS = 120
 
 # Discord bot settings
 MAX_MESSAGE_LENGTH = 2000
 CHUNK_SIZE = 1900
 MESSAGE_CHUNK_SUFFIX = " (continued...)"
+REPLY_COOLDOWN_SECONDS = 10  # mentions from the same user inside this window are ignored
 
 # Conversation memory settings
-MAX_USER_MESSAGES = 100
-MAX_CHANNEL_MESSAGES = 50
+MAX_USER_MESSAGES = 100  # keep even: messages are stored in question/answer pairs
 MAX_CONTEXT_MESSAGES = 10

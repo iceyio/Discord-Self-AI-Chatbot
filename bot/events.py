@@ -1,14 +1,17 @@
 """
 Discord event handlers
 """
-from bot.memory import store_channel_message, store_user_info
+import time
 from bot.commands import (
-    handle_help_command, 
-    handle_text_command, 
+    handle_help_command,
+    handle_text_command,
     handle_image_command,
     handle_image_generation_command
 )
-from utils.helpers import extract_user_info
+from config.settings import REPLY_COOLDOWN_SECONDS
+
+# shortcut: never pruned, one float per user who ever mentioned you; fine for one account.
+last_reply = {}
 
 async def on_ready(client):
     """Called when the client has successfully connected to Discord."""
@@ -18,28 +21,23 @@ async def on_ready(client):
 
 async def on_message(client, message):
     """Process incoming messages."""
-    # Store the message in channel history
-    store_channel_message(message)
-    
-    # Skip processing if message is from the client itself
-    if message.author.id == client.user.id:
+    # Only react when someone else mentions this account
+    if message.author.id == client.user.id or client.user not in message.mentions:
         return
-    
-    # Store user info
-    user_id = str(message.author.id)
-    user_info = extract_user_info(message.author)
-    store_user_info(user_id, user_info)
-        
-    # Process commands when the client is mentioned
-    if client.user in message.mentions:
-        content = message.content.replace(f'<@{client.user.id}>', '').strip()
-        
-        if content.lower() == 'help':
-            await handle_help_command(message)
-        elif content.lower().startswith(('imagine ')):
-            gen_prompt = content.split(' ', 1)[1] if len(content.split()) > 1 else ''
-            await handle_image_generation_command(message, gen_prompt)
-        elif message.attachments:
-            await handle_image_command(message, content)
-        else:
-            await handle_text_command(message, content)
+
+    # One reply per user per cooldown window, so nobody can spam replies out of this account
+    now = time.monotonic()
+    if now - last_reply.get(message.author.id, float('-inf')) < REPLY_COOLDOWN_SECONDS:
+        return
+    last_reply[message.author.id] = now
+
+    content = message.content.replace(f'<@{client.user.id}>', '').strip()
+
+    if content.lower() == 'help':
+        await handle_help_command(message)
+    elif content.lower().startswith('imagine '):
+        await handle_image_generation_command(message, content.split(' ', 1)[1].strip())
+    elif message.attachments:
+        await handle_image_command(message, content)
+    else:
+        await handle_text_command(message, content)

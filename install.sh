@@ -1,79 +1,91 @@
 #!/bin/bash
+set -e
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
-NC='\033[0m' 
+NC='\033[0m'
 
-# Detect Linux distribution
-install_python() {
-    echo -e "${YELLOW}Installing Python 3.9...${NC}"
-    
+REPO_URL="https://github.com/iceyio/Discord-Self-AI-Chatbot.git"
+INSTALL_DIR="$HOME/discord-ai-chatbot"
+
+# Print the first Python command that is version 3.11 or newer
+find_python() {
+    for p in python3.13 python3.12 python3.11 python3; do
+        if command -v "$p" &> /dev/null && "$p" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+            echo "$p"
+            return
+        fi
+    done
+}
+
+install_deps() {
+    echo -e "${YELLOW}Installing Python 3.11+ and git...${NC}"
+
     # Ubuntu/Debian
     if [ -x "$(command -v apt-get)" ]; then
-        sudo add-apt-repository ppa:deadsnakes/ppa -y
         sudo apt-get update
-        sudo apt-get install -y python3.9 python3.9-venv python3.9-dev python3-pip git
-    
-    # Fedora
+        sudo apt-get install -y python3 python3-venv python3-pip git
+        # Older Ubuntu ships Python below 3.11
+        if [ -z "$(find_python)" ] && [ -x "$(command -v add-apt-repository)" ]; then
+            sudo add-apt-repository -y ppa:deadsnakes/ppa
+            sudo apt-get update
+            sudo apt-get install -y python3.12 python3.12-venv
+        fi
+
+    # Fedora/RHEL
     elif [ -x "$(command -v dnf)" ]; then
-        sudo dnf install -y python39 python39-devel python39-pip git
-    
-    # CentOS/RHEL
-    elif [ -x "$(command -v yum)" ]; then
-        sudo yum install -y https://repo.ius.io/ius-release-el7.rpm
-        sudo yum install -y python39 python39-devel python39-pip git
-    
+        sudo dnf install -y python3 python3-pip git
+
     # Arch Linux
     elif [ -x "$(command -v pacman)" ]; then
-        sudo pacman -S --noconfirm python-pip git
-    
+        sudo pacman -S --needed --noconfirm python python-pip git
+
     else
-        echo -e "${RED}Unsupported Linux distribution. Please install Python 3.9 manually.${NC}"
+        echo -e "${RED}Unsupported Linux distribution. Please install Python 3.11+ and git manually.${NC}"
         exit 1
     fi
 }
 
-# Check if Python is installed
-if ! command -v python3.9 &> /dev/null; then
-    install_python
+PYTHON=$(find_python)
+if [ -z "$PYTHON" ] || ! command -v git &> /dev/null; then
+    install_deps
+    PYTHON=$(find_python)
+fi
+if [ -z "$PYTHON" ]; then
+    echo -e "${RED}Python 3.11 or newer is required. Please install it manually.${NC}"
+    exit 1
 fi
 
-# Create installation directory
-mkdir -p ~/discord-ai-chatbot
-cd ~/discord-ai-chatbot
+# Download or update the project files
+if [ -d "$INSTALL_DIR/.git" ]; then
+    echo -e "${GREEN}Updating project files...${NC}"
+    git -C "$INSTALL_DIR" pull --ff-only
+elif [ -e "$INSTALL_DIR" ]; then
+    echo -e "${RED}$INSTALL_DIR exists but is not a git checkout. Move it away and run this script again.${NC}"
+    exit 1
+else
+    echo -e "${GREEN}Downloading project files...${NC}"
+    git clone "$REPO_URL" "$INSTALL_DIR"
+fi
+cd "$INSTALL_DIR"
 
-# Create virtual environment
 echo -e "${GREEN}Creating virtual environment...${NC}"
-python3.9 -m venv venv
+"$PYTHON" -m venv venv
 
-# Activate virtual environment
-echo -e "${GREEN}Activating virtual environment...${NC}"
-source venv/bin/activate
-
-# Upgrade pip
-echo -e "${GREEN}Upgrading pip...${NC}"
-pip install --upgrade pip
-
-# Install requirements
 echo -e "${GREEN}Installing project dependencies...${NC}"
-pip install discord.py python-dotenv langchain langchain-google-genai google-generativeai Pillow aiohttp requests
+venv/bin/python -m pip install --upgrade pip
+venv/bin/python -m pip install -r requirements.txt
 
-# Clone the project repository
-echo -e "${GREEN}Downloading project files...${NC}"
-git clone https://github.com/iceyio/Discord-Self-AI-Chatbot.git .
-
-# Create .env file template
-echo -e "${GREEN}Creating .env file template...${NC}"
-cat > .env << EOL
-DISCORD_TOKEN=your_discord_token_here
-GEMINI_API_KEY=your_gemini_api_key_here
-HF_API_TOKEN=your_huggingface_api_token_here
-EOL
+# Never overwrite tokens the user already filled in
+if [ ! -f .env ]; then
+    echo -e "${GREEN}Creating .env file template...${NC}"
+    cp .env.example .env
+fi
 
 echo -e "${GREEN}===================================================
 Installation Complete!
-1. Open .env and fill in your tokens
-2. Activate venv with: source venv/bin/activate
+1. Open $INSTALL_DIR/.env and fill in your tokens
+2. Activate venv with: source $INSTALL_DIR/venv/bin/activate
 3. Run the bot with: python main.py
 ===================================================${NC}"

@@ -1,9 +1,6 @@
-discord.py
-discord-self.py
-python-dotenv
-langchain
-langchain-google-genai
-google-generativeai
-Pillow
-aiohttp
-requests
+discord.py-self==2.1.0
+python-dotenv==1.2.4
+langchain-core==1.9.5
+langchain-google-genai==4.6.0
+Pillow==13.0.0
+aiohttp==3.14.5
