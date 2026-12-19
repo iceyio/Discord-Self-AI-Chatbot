@@ -1,6 +1,7 @@
 """
 Discord event handlers
 """
+import logging
 import time
 from bot.commands import (
     handle_help_command,
@@ -10,14 +11,16 @@ from bot.commands import (
 )
 from config.settings import REPLY_COOLDOWN_SECONDS
 
+log = logging.getLogger("bot")
+
 # shortcut: never pruned, one float per user who ever mentioned you; fine for one account.
 last_reply = {}
 
-async def on_ready(client):
+async def on_ready(client, callback=None):
     """Called when the client has successfully connected to Discord."""
-    print(f'Logged in as {client.user.name} (ID: {client.user.id})')
-    print('------')
-    print('Ready to respond to messages..')
+    log.info(f"Running as {client.user.name}")
+    if callback:
+        callback(client.user.name)
 
 async def on_message(client, message):
     """Process incoming messages."""
@@ -41,3 +44,6 @@ async def on_message(client, message):
         await handle_image_command(message, content)
     else:
         await handle_text_command(message, content)
+
+    where = f"#{message.channel.name}" if getattr(message.channel, "name", None) else "a DM"
+    log.info(f"Replied to {message.author.name} in {where}")

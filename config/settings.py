@@ -2,10 +2,9 @@
 Configuration settings for the Discord bot
 """
 from langchain_google_genai import HarmCategory, HarmBlockThreshold
-from config.personality import PERSONALITY
 
 # System prompt for the AI
-SYSTEM_PROMPT = f"""
+SYSTEM_PROMPT = """
 You are a helpful and knowledgeable AI assistant.
 Your personality traits:
 - You provide information concisely
@@ -19,23 +18,12 @@ When sharing code, always format it using triple backticks with the appropriate 
 def hello_world():
     print("Hello, world!")
 ```
-{PERSONALITY}
 """
 
-# AI model settings (one model handles both text and images, so it must accept images)
-# AI_PROVIDER is "google" (Gemini), "openai" or "anthropic" (Claude).
-# Put that provider's key in .env, under the name API_KEY_ENV_VARS gives below.
-AI_PROVIDER = "google"
-AI_MODEL = "gemini-helium"  # e.g. "gpt-6.2-sol" for openai, "claude-sonnet-5-5" for anthropic
-AI_BASE_URL = None  # openai only: URL of an OpenAI-compatible server, e.g. OpenRouter or a local Ollama
+# AI model settings. Provider, model and keys come from the setup window (config/user_settings.py).
+AI_BASE_URL = None  # developers only: OpenAI-compatible server for the openai provider, e.g. OpenRouter or a local Ollama
 AI_TEMPERATURE = None  # None keeps the provider's default (Google advises 1.0 for Gemini 3+)
 AI_MAX_OUTPUT_TOKENS = 8192  # includes thinking tokens, so keep room above the visible reply
-
-API_KEY_ENV_VARS = {
-    "google": "GEMINI_API_KEY",
-    "openai": "OPENAI_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-}
 
 # Safety settings (Gemini only)
 GEMINI_SAFETY_SETTINGS = {

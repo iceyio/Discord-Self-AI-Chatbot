@@ -2,11 +2,14 @@
 Bot commands
 """
 import io
+import logging
 import discord
 from bot.memory import get_user_memory, get_channel_context
 from bot.ai_service import process_text_query, process_image_query
 from bot.image_service import generate_image, ImageGenerationError
 from utils.helpers import send_chunked_message, extract_user_info
+
+log = logging.getLogger("bot")
 
 GENERIC_ERROR = "Sorry, something went wrong. Please try again."
 
@@ -37,7 +40,7 @@ async def handle_text_command(message, query):
         await send_chunked_message(message.channel, response_content)
 
     except Exception as e:
-        print(f"Error in text processing: {e!r}")
+        log.error(f"Could not reply to {message.author.name}: {type(e).__name__}: {e}")
         await message.channel.send(GENERIC_ERROR)
 
 async def handle_image_command(message, prompt):
@@ -57,7 +60,7 @@ async def handle_image_command(message, prompt):
         await send_chunked_message(message.channel, response_text)
 
     except Exception as e:
-        print(f"Error in image processing: {e!r}")
+        log.error(f"Could not read the images from {message.author.name}: {type(e).__name__}: {e}")
         await message.channel.send(GENERIC_ERROR)
 
 async def handle_image_generation_command(message, prompt):
@@ -76,7 +79,7 @@ async def handle_image_generation_command(message, prompt):
     except ImageGenerationError as e:
         await message.channel.send(str(e))
     except Exception as e:
-        print(f"Image generation error: {e!r}")
+        log.error(f"Could not generate an image for {message.author.name}: {type(e).__name__}: {e}")
         await message.channel.send(GENERIC_ERROR)
     finally:
         await processing_msg.delete()
