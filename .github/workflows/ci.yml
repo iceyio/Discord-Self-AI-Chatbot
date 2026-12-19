@@ -71,10 +71,13 @@ jobs:
       - name: Smoke test the built app
         run: |
           case "$RUNNER_OS" in
-            Windows) ./dist/DiscordSelfAIChatbot.exe --check ;;
-            macOS) ./dist/DiscordSelfAIChatbot.app/Contents/MacOS/DiscordSelfAIChatbot --check ;;
-            Linux) ./dist/DiscordSelfAIChatbot --check ;;
+            Windows) app=./dist/DiscordSelfAIChatbot.exe ;;
+            macOS) app=./dist/DiscordSelfAIChatbot.app/Contents/MacOS/DiscordSelfAIChatbot ;;
+            Linux) app=./dist/DiscordSelfAIChatbot ;;
           esac
+          "$app" --check
+          # Proves this step can fail: a bad flag must give a non-zero exit code
+          if "$app" --no-such-flag; then echo "The app's exit code is not reaching this step"; exit 1; fi
 
       - name: Package
         run: |
