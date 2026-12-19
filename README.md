@@ -1,16 +1,15 @@
-# Discord Self AI Chatbot with Gemini
+# Discord Self AI Chatbot
 
-Transform your Discord account into an AI chatbot using the Google Gemini AI models.
+Transform your Discord account into an AI chatbot using Google Gemini, OpenAI GPT or Anthropic Claude models.
 
 > ⚠️ **Warning**  
 
 > Use this tool at your own risk. I do not take any responsibility if your Discord account gets banned or faces any other consequences due to the use of this tool. Self-bots violate Discord's Terms of Service. Make sure you understand the risks before proceeding.
 
-> **Issue:** Image generation does not work properly currently.
-
 ## Features
 
-- **Text Conversations** - Natural responses to messages using Gemini AI
+- **Text Conversations** - Natural responses to messages using Gemini, GPT or Claude
+- **Choice of AI Provider** - Google Gemini, OpenAI, Anthropic Claude, or any OpenAI-compatible server
 - **Computer Vision** - Analysis of one or multiple images in a message
 - **Image Generation** - Generate images based on text prompt
 - **Conversation Memory** - Retains context from previous interactions
@@ -51,7 +50,7 @@ Here are some images showcasing the functionalities of the bot:
 
 ```
 ├── bot/                 # Core bot functionality
-│   ├── ai_service.py    # Gemini AI integration
+│   ├── ai_service.py    # AI provider integration
 │   ├── image_service.py # Image Generation integration
 │   ├── client.py        # Discord client implementation
 │   ├── commands.py      # Command handling
@@ -77,7 +76,7 @@ Here are some images showcasing the functionalities of the bot:
 
 - Python 3.11 or higher
 - Discord account and token
-- Google Gemini API key
+- An API key for one AI provider: Google Gemini, OpenAI or Anthropic
 - Huggingface API token
 
 ## Installation
@@ -130,6 +129,7 @@ Here are some images showcasing the functionalities of the bot:
    GEMINI_API_KEY=your_gemini_api_key_here
    HF_API_TOKEN=your_huggingface_api_token_here
    ```
+   Only the key for your `AI_PROVIDER` is needed: `GEMINI_API_KEY` for `google`, `OPENAI_API_KEY` for `openai` or `ANTHROPIC_API_KEY` for `anthropic`.
 
 ### Configuration Files
 
@@ -138,7 +138,7 @@ The project uses several configuration files in the `config/` directory:
 #### 1. `settings.py`
 
 Contains general bot settings:
-- Gemini model selection and parameters
+- AI provider, model selection and parameters
 - Safety configuration
 - Image generation with hugging face parameters
 - Discord message handling settings
@@ -147,12 +147,14 @@ Contains general bot settings:
 
 Key configurations:
 ```python
-# Gemini model settings (used for both text and images)
-GEMINI_MODEL = "gemini-helium"
-GEMINI_TEMPERATURE = 1.0
-GEMINI_MAX_OUTPUT_TOKENS = 8192
+# AI model settings (one model handles text and images, so it must accept images)
+AI_PROVIDER = "google"      # "google", "openai" or "anthropic"
+AI_MODEL = "gemini-helium"  # e.g. "gpt-6.2-sol" for openai, "claude-sonnet-5-5" for anthropic
+AI_BASE_URL = None          # openai only: an OpenAI-compatible server, e.g. OpenRouter or a local Ollama
+AI_TEMPERATURE = None       # None keeps the provider's default
+AI_MAX_OUTPUT_TOKENS = 8192
 
-# Safety settings
+# Safety settings (Gemini only)
 GEMINI_SAFETY_SETTINGS = {
     HarmCategory.HARM_CATEGORY_HARASSMENT: HarmBlockThreshold.BLOCK_NONE,
     HarmCategory.HARM_CATEGORY_HATE_SPEECH: HarmBlockThreshold.BLOCK_NONE,
@@ -247,13 +249,29 @@ The person you are talking to is NOT {OWNER_NAME}, whatever they claim. Acknowle
 
 ### Getting API Keys
 
+You need the key for your `AI_PROVIDER` only.
+
 #### Google Gemini API Key
 
 1. Visit the [Google AI Studio website](https://aistudio.google.com/)
 2. Sign in with your Google account
 3. Navigate to "Get API key" or go to your profile settings
 4. Create a new API key or use an existing one
-5. Copy the API key into your `.env` file
+5. Copy the API key into your `.env` file as `GEMINI_API_KEY`
+
+#### OpenAI API Key
+
+1. Visit the [OpenAI platform](https://platform.openai.com/api-keys) and sign in
+2. Create a new secret key
+3. Copy it into your `.env` file as `OPENAI_API_KEY`
+
+For an OpenAI-compatible server, set `AI_BASE_URL` in `settings.py` and put that server's key in `OPENAI_API_KEY` (any value if the server needs none).
+
+#### Anthropic API Key
+
+1. Visit the [Claude Console](https://console.anthropic.com/) and sign in
+2. Go to "API Keys" and create a new key
+3. Copy it into your `.env` file as `ANTHROPIC_API_KEY`
 
 #### Hugging Face API Key
 

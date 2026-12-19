@@ -1,29 +1,42 @@
 """
-Google Gemini models
+AI chat models (Gemini, OpenAI or Claude)
 """
 import os
 import io
 import base64
 from PIL import Image
+from langchain_anthropic import ChatAnthropic
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
 from config.owner import OWNER_ID, OWNER_PROMPT, OTHER_USER_PROMPT
 from config.settings import (
     SYSTEM_PROMPT,
-    GEMINI_MODEL,
-    GEMINI_TEMPERATURE,
-    GEMINI_MAX_OUTPUT_TOKENS,
+    AI_PROVIDER,
+    AI_MODEL,
+    AI_BASE_URL,
+    AI_TEMPERATURE,
+    AI_MAX_OUTPUT_TOKENS,
+    API_KEY_ENV_VARS,
     GEMINI_SAFETY_SETTINGS,
     MAX_IMAGE_BYTES
 )
 
-model = ChatGoogleGenerativeAI(
-    model=GEMINI_MODEL,
-    google_api_key=os.getenv('GEMINI_API_KEY'),
-    temperature=GEMINI_TEMPERATURE,
-    max_output_tokens=GEMINI_MAX_OUTPUT_TOKENS,
-    safety_settings=GEMINI_SAFETY_SETTINGS
-)
+def create_model():
+    """Create the chat model for AI_PROVIDER."""
+    options = {
+        "model": AI_MODEL,
+        "api_key": os.getenv(API_KEY_ENV_VARS[AI_PROVIDER]),
+        "max_tokens": AI_MAX_OUTPUT_TOKENS,
+        "temperature": AI_TEMPERATURE,  # None leaves it out, so the provider's own default applies
+    }
+    if AI_PROVIDER == "google":
+        return ChatGoogleGenerativeAI(safety_settings=GEMINI_SAFETY_SETTINGS, **options)
+    if AI_PROVIDER == "openai":
+        return ChatOpenAI(base_url=AI_BASE_URL, **options)
+    return ChatAnthropic(**options)
+
+model = create_model()
 
 def build_system_message(user_info, channel_context):
     """System prompt for one request: who is speaking (decided in code) and recent channel messages."""

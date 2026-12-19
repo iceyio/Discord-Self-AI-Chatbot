@@ -22,12 +22,22 @@ def hello_world():
 {PERSONALITY}
 """
 
-# Gemini model settings (used for both text and images)
-GEMINI_MODEL = "gemini-helium"
-GEMINI_TEMPERATURE = 1.0  # Google advises keeping Gemini 3+ models at 1.0; lower values can cause looping
-GEMINI_MAX_OUTPUT_TOKENS = 8192  # includes the model's thinking tokens, so keep room above the visible reply
+# AI model settings (one model handles both text and images, so it must accept images)
+# AI_PROVIDER is "google" (Gemini), "openai" or "anthropic" (Claude).
+# Put that provider's key in .env, under the name API_KEY_ENV_VARS gives below.
+AI_PROVIDER = "google"
+AI_MODEL = "gemini-helium"  # e.g. "gpt-6.2-sol" for openai, "claude-sonnet-5-5" for anthropic
+AI_BASE_URL = None  # openai only: URL of an OpenAI-compatible server, e.g. OpenRouter or a local Ollama
+AI_TEMPERATURE = None  # None keeps the provider's default (Google advises 1.0 for Gemini 3+)
+AI_MAX_OUTPUT_TOKENS = 8192  # includes thinking tokens, so keep room above the visible reply
 
-# Safety settings for the Gemini model
+API_KEY_ENV_VARS = {
+    "google": "GEMINI_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+}
+
+# Safety settings (Gemini only)
 GEMINI_SAFETY_SETTINGS = {
     HarmCategory.HARM_CATEGORY_HARASSMENT: HarmBlockThreshold.BLOCK_NONE,
     HarmCategory.HARM_CATEGORY_HATE_SPEECH: HarmBlockThreshold.BLOCK_NONE,
