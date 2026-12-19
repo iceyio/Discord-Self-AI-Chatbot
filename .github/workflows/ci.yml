@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,15 +28,85 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Check install script syntax
-        run: bash -n install.sh
-
-      - name: Import every module
-        env:
-          DISCORD_TOKEN: ci-placeholder
-          GEMINI_API_KEY: ci-placeholder
-          HF_API_TOKEN: ci-placeholder
-        run: python -c "import main, bot.commands, bot.events, bot.image_service"
+      - name: Load every module
+        run: python main.py --check
 
       - name: Run tests
         run: python -m unittest -v
+
+  build:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: DiscordSelfAIChatbot-windows-x64.exe
+          - os: macos-15  # built on an older macOS so the app also opens on older Macs
+            asset: DiscordSelfAIChatbot-macos-arm64.zip
+          - os: ubuntu-22.04  # older glibc so the binary runs on more Linux systems
+            asset: DiscordSelfAIChatbot-linux-x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller==6.22.3
+
+      - name: Build
+        run: |
+          # PyInstaller deprecates one-file .app bundles, so macOS gets a folder app that is zipped below
+          if [ "$RUNNER_OS" = "macOS" ]; then mode=--onedir; else mode=--onefile; fi
+          pyinstaller --noconfirm --name DiscordSelfAIChatbot --windowed $mode main.py
+
+      - name: Smoke test the built app
+        run: |
+          case "$RUNNER_OS" in
+            Windows) ./dist/DiscordSelfAIChatbot.exe --check ;;
+            macOS) ./dist/DiscordSelfAIChatbot.app/Contents/MacOS/DiscordSelfAIChatbot --check ;;
+            Linux) ./dist/DiscordSelfAIChatbot --check ;;
+          esac
+
+      - name: Package
+        run: |
+          case "$RUNNER_OS" in
+            Windows) mv dist/DiscordSelfAIChatbot.exe "${{ matrix.asset }}" ;;
+            macOS) ditto -c -k --keepParent dist/DiscordSelfAIChatbot.app "${{ matrix.asset }}" ;;
+            Linux) mv dist/DiscordSelfAIChatbot "${{ matrix.asset }}" ;;
+          esac
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Attach the apps to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "${TAG#v}" --generate-notes
+          gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber

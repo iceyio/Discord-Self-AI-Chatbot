@@ -13,7 +13,12 @@ def main():
     args = parser.parse_args()
 
     if args.check:
-        import app.checks, app.headless, bot.client  # noqa: F401
+        import app.checks, app.headless  # noqa: F401
+        from bot.client import create_client
+        from config.user_settings import DEFAULT_MODELS, UserSettings
+        # Building each provider's client loads modules that plain imports miss (no network is used)
+        for provider, model in DEFAULT_MODELS.items():
+            create_client(UserSettings(provider=provider, model=model, api_key="check"))
         if not args.no_window:
             import app.window  # noqa: F401
         return 0
