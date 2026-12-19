@@ -1,5 +1,8 @@
 import asyncio
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from bot import ai_service, image_service
 from bot.client import create_client
@@ -47,6 +50,14 @@ class ClientTest(unittest.TestCase):
         self.assertIsNot(first, second)
         self.assertFalse(first.allowed_mentions.everyone)
         self.assertFalse(second.allowed_mentions.everyone)
+
+    def test_no_voice_warning(self):
+        code = ("import logging; logging.basicConfig(); from bot.client import create_client; "
+                "from config.user_settings import UserSettings; create_client(UserSettings(api_key='k'))")
+        result = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("PyNaCl", result.stderr)
 
 
 if __name__ == "__main__":

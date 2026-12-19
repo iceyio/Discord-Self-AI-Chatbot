@@ -5,6 +5,9 @@ import discord
 from bot import ai_service, image_service
 from bot.events import on_ready as handle_ready, on_message as handle_message
 
+# The bot never uses voice: hide discord's "PyNaCl is not installed" warning from users
+discord.VoiceClient.warn_nacl = False
+
 def create_client(settings, on_ready=None):
     """Configure the bot's services from settings and return a new, not yet started client.
     on_ready, if given, is called with the account name once Discord accepts the login."""

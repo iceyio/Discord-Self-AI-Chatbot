@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-""" Main entry point """
-import os
-from dotenv import load_dotenv
+""" Main entry point: opens the setup window, or runs in a terminal with --no-window """
+import argparse
+import sys
 
-# Load environment variables
-load_dotenv()
 
-from config.settings import AI_PROVIDER, API_KEY_ENV_VARS
+def main():
+    parser = argparse.ArgumentParser(description="Discord Self AI Chatbot")
+    parser.add_argument("--no-window", action="store_true",
+                        help="run in this terminal with the saved settings (for servers with no screen)")
+    parser.add_argument("--check", action="store_true",
+                        help="load every module and exit (used by CI to test the built app)")
+    args = parser.parse_args()
 
-if AI_PROVIDER not in API_KEY_ENV_VARS:
-    raise ValueError(f"AI_PROVIDER must be one of {', '.join(API_KEY_ENV_VARS)}, not {AI_PROVIDER!r}")
+    if args.check:
+        import app.checks, app.headless, bot.client  # noqa: F401
+        if not args.no_window:
+            import app.window  # noqa: F401
+        return 0
 
-required_env_vars = ['DISCORD_TOKEN', API_KEY_ENV_VARS[AI_PROVIDER], 'HF_API_TOKEN']
-missing_vars = [var for var in required_env_vars if not os.getenv(var)]
+    if args.no_window:
+        from app.headless import run_headless
+        return run_headless()
 
-if missing_vars:
-    raise ValueError(f"Missing required environment variables: {', '.join(missing_vars)}")
+    from app.window import run_window
+    run_window()
+    return 0
 
-from bot.client import client
 
 if __name__ == "__main__":
-    client.run(os.getenv('DISCORD_TOKEN'))
+    sys.exit(main())
